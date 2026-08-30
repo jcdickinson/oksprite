@@ -630,9 +630,6 @@
                  pref="experimental.use_native_clipboard" />
           <check id="native_file_dialog" text="@.native_file_dialog"
                  pref="experimental.use_native_file_dialog" />
-          <check id="tint_shade_tone_hue_with_sat_value"
-                 text="@.hue_with_sat_value"
-                 pref="experimental.hue_with_sat_value_for_color_selector" />
           <check id="flash_layer" text="@.flash_selected_layer" />
           <check id="use_selection_tool_loop" text="@.use_selection_tool_loop" />
           <hbox>

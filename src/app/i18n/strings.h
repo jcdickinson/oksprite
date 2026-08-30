@@ -10,7 +10,7 @@
 #pragma once
 
 #include "app/i18n/lang_info.h"
-#include "fmt/core.h"
+#include "fmt/format.h"
 #include "obs/signal.h"
 #include "strings.ini.h"
 

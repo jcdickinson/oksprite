@@ -52,6 +52,7 @@ gfx::Color color_utils::color_for_ui(const app::Color& color)
     case app::Color::RgbType:
     case app::Color::HsvType:
     case app::Color::HslType:
+    case app::Color::OklchType:
       c = gfx::rgba(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
       break;
 

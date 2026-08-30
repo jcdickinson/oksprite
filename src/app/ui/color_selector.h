@@ -85,6 +85,8 @@ protected:
                                         bool& stop);
   virtual int onNeedsSurfaceRepaint(const app::Color& newColor);
   virtual bool subColorPicked() { return false; }
+  virtual double getHue() const { return m_color.getHsvHue(); }
+  virtual app::Color getColorWithHue(double hue) const;
 
   void paintColorIndicator(ui::Graphics* g, const gfx::Point& pos, const bool white);
 

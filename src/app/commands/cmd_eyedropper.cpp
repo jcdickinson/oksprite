@@ -93,6 +93,13 @@ void EyedropperCommand::pickSample(const Site& site,
                                       picked.getAlpha());
           break;
 
+        case app::Color::OklchType:
+          color = app::Color::fromOklch(color.getOklchLightness(),
+                                        color.getOklchChroma(),
+                                        color.getOklchHue(),
+                                        picked.getAlpha());
+          break;
+
         case app::Color::GrayType:
           color = app::Color::fromGray(color.getGray(), picked.getAlpha());
           break;

@@ -39,8 +39,8 @@
 #include "app/modules/palettes.h"
 #include "app/pref/preferences.h"
 #include "app/tx.h"
+#include "app/ui/color_oklch_selector.h"
 #include "app/ui/color_spectrum.h"
-#include "app/ui/color_tint_shade_tone.h"
 #include "app/ui/color_wheel.h"
 #include "app/ui/editor/editor.h"
 #include "app/ui/hex_color_entry.h"
@@ -152,7 +152,7 @@ ColorBar::ColorBar(TooltipManager* tooltipManager)
   , m_remapPalButton(Strings::color_bar_remap_palette())
   , m_remapTilesButton(Strings::color_bar_remap_tiles())
   , m_selector(ColorSelector::NONE)
-  , m_tintShadeTone(nullptr)
+  , m_oklchSelector(nullptr)
   , m_spectrum(nullptr)
   , m_wheel(nullptr)
   , m_fgColor(app::Color::fromRgb(255, 255, 255), IMAGE_RGB, ColorBarButtonsOptions())
@@ -457,8 +457,8 @@ void ColorBar::setColorSelector(ColorSelector selector)
   if (m_selector == selector)
     return;
 
-  if (m_tintShadeTone)
-    m_tintShadeTone->setVisible(false);
+  if (m_oklchSelector)
+    m_oklchSelector->setVisible(false);
   if (m_spectrum)
     m_spectrum->setVisible(false);
   if (m_wheel)
@@ -468,15 +468,15 @@ void ColorBar::setColorSelector(ColorSelector selector)
   Preferences::instance().colorBar.selector(m_selector);
 
   switch (m_selector) {
-    case ColorSelector::TINT_SHADE_TONE:
-      if (!m_tintShadeTone) {
-        m_tintShadeTone = new ColorTintShadeTone;
-        m_tintShadeTone->setExpansive(true);
-        m_tintShadeTone->selectColor(m_fgColor.getColor());
-        m_tintShadeTone->ColorChange.connect(&ColorBar::onPickSpectrum, this);
-        m_selectorPlaceholder.addChild(m_tintShadeTone);
+    case ColorSelector::OKLCH:
+      if (!m_oklchSelector) {
+        m_oklchSelector = new ColorOklchSelector;
+        m_oklchSelector->setExpansive(true);
+        m_oklchSelector->selectColor(m_fgColor.getColor());
+        m_oklchSelector->ColorChange.connect(&ColorBar::onPickSpectrum, this);
+        m_selectorPlaceholder.addChild(m_oklchSelector);
       }
-      m_tintShadeTone->setVisible(true);
+      m_oklchSelector->setVisible(true);
       break;
 
     case ColorSelector::SPECTRUM:
@@ -1419,8 +1419,8 @@ void ColorBar::onColorButtonChange(const app::Color& color)
     }
   }
 
-  if (m_tintShadeTone && m_tintShadeTone->isVisible())
-    m_tintShadeTone->selectColor(color);
+  if (m_oklchSelector && m_oklchSelector->isVisible())
+    m_oklchSelector->selectColor(color);
 
   if (m_spectrum && m_spectrum->isVisible())
     m_spectrum->selectColor(color);

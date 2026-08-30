@@ -20,6 +20,7 @@
 #include "doc/tile.h"
 #include "gfx/hsl.h"
 #include "gfx/hsv.h"
+#include "gfx/oklch.h"
 #include "gfx/rgb.h"
 
 #include <cmath>
@@ -69,6 +70,18 @@ Color Color::fromHsl(double h, double s, double l, int a)
   color.m_value.hsl.s = s;
   color.m_value.hsl.l = l;
   color.m_value.hsl.a = a;
+  return color;
+}
+
+// static
+Color Color::fromOklch(double l, double c, double h, int a)
+{
+  Color color(Color::OklchType);
+  const gfx::Oklch oklch(l, c, h);
+  color.m_value.oklch.l = oklch.lightness();
+  color.m_value.oklch.c = oklch.chroma();
+  color.m_value.oklch.h = oklch.hue();
+  color.m_value.oklch.a = a;
   return color;
 }
 
@@ -141,7 +154,7 @@ Color Color::fromString(const std::string& str)
 
   if (str != "mask") {
     if (str.find("rgb{") == 0 || str.find("hsv{") == 0 || str.find("hsl{") == 0 ||
-        str.find("gray{") == 0) {
+        str.find("oklch{") == 0 || str.find("gray{") == 0) {
       int c = 0;
       double table[4] = { 0.0, 0.0, 0.0, 255.0 };
       std::string::size_type i = str.find_first_of('{') + 1, j;
@@ -161,6 +174,8 @@ Color Color::fromString(const std::string& str)
         color = Color::fromHsv(table[0], table[1] / 100.0, table[2] / 100.0, int(table[3]));
       else if (str[0] == 'h' && str[1] == 's' && str[2] == 'l')
         color = Color::fromHsl(table[0], table[1] / 100.0, table[2] / 100.0, int(table[3]));
+      else if (str[0] == 'o')
+        color = Color::fromOklch(table[0], table[1], table[2], int(table[3]));
       else if (str[0] == 'g')
         color = Color::fromGray(int(table[0]), (c >= 2 ? int(table[1]) : 255));
     }
@@ -199,6 +214,11 @@ std::string Color::toString() const
       result << "hsl{" << std::setprecision(2) << std::fixed << m_value.hsl.h << ","
              << std::clamp(m_value.hsl.s * 100.0, 0.0, 100.0) << ","
              << std::clamp(m_value.hsl.l * 100.0, 0.0, 100.0) << "," << m_value.hsl.a << "}";
+      break;
+
+    case Color::OklchType:
+      result << "oklch{" << std::setprecision(5) << std::fixed << m_value.oklch.l << ","
+             << m_value.oklch.c << "," << m_value.oklch.h << "," << m_value.oklch.a << "}";
       break;
 
     case Color::GrayType:
@@ -264,6 +284,21 @@ std::string Color::toHumanReadableString(PixelFormat pixelFormat,
         }
         break;
 
+      case Color::OklchType:
+        if (pixelFormat == IMAGE_GRAYSCALE) {
+          result << "Gray " << getGray();
+        }
+        else {
+          result << "OKLCH " << int(m_value.oklch.l * 100.0) << "% " << std::setprecision(3)
+                 << m_value.oklch.c << " " << int(m_value.oklch.h) << "\xc2\xb0";
+
+          if (pixelFormat == IMAGE_INDEXED)
+            result << " Index " << color_utils::color_for_image(*this, IMAGE_INDEXED);
+
+          result << " (RGB " << getRed() << " " << getGreen() << " " << getBlue() << ")";
+        }
+        break;
+
       case Color::GrayType:  result << "Gray " << m_value.gray.g; break;
 
       case Color::IndexType: {
@@ -321,6 +356,16 @@ std::string Color::toHumanReadableString(PixelFormat pixelFormat,
         }
         break;
 
+      case Color::OklchType:
+        if (pixelFormat == IMAGE_GRAYSCALE) {
+          result << "Gry-" << getGray();
+        }
+        else {
+          result << int(m_value.oklch.l * 100.0) << "% " << std::setprecision(3) << m_value.oklch.c
+                 << " " << int(m_value.oklch.h) << "\xc2\xb0";
+        }
+        break;
+
       case Color::GrayType:  result << "Gry-" << m_value.gray.g; break;
 
       case Color::IndexType: result << "Idx-" << m_value.index; break;
@@ -356,6 +401,12 @@ bool Color::operator==(const Color& other) const
              (std::fabs(m_value.hsl.l - other.m_value.hsl.l) < 0.00001) &&
              (m_value.hsl.a == other.m_value.hsl.a);
 
+    case Color::OklchType:
+      return (std::fabs(m_value.oklch.l - other.m_value.oklch.l) < 0.00001) &&
+             (std::fabs(m_value.oklch.c - other.m_value.oklch.c) < 0.00001) &&
+             (std::fabs(m_value.oklch.h - other.m_value.oklch.h) < 0.001) &&
+             (m_value.oklch.a == other.m_value.oklch.a);
+
     case Color::GrayType:
       return m_value.gray.g == other.m_value.gray.g && m_value.gray.a == other.m_value.gray.a;
 
@@ -382,13 +433,16 @@ bool Color::isValid() const
 int Color::getRed() const
 {
   switch (getType()) {
-    case Color::MaskType:  return 0;
+    case Color::MaskType: return 0;
 
-    case Color::RgbType:   return m_value.rgb.r;
+    case Color::RgbType:  return m_value.rgb.r;
 
-    case Color::HsvType:   return Rgb(Hsv(m_value.hsv.h, m_value.hsv.s, m_value.hsv.v)).red();
+    case Color::HsvType:  return Rgb(Hsv(m_value.hsv.h, m_value.hsv.s, m_value.hsv.v)).red();
 
-    case Color::HslType:   return Rgb(Hsl(m_value.hsl.h, m_value.hsl.s, m_value.hsl.l)).red();
+    case Color::HslType:  return Rgb(Hsl(m_value.hsl.h, m_value.hsl.s, m_value.hsl.l)).red();
+
+    case Color::OklchType:
+      return Rgb(Oklch(m_value.oklch.l, m_value.oklch.c, m_value.oklch.h)).red();
 
     case Color::GrayType:  return m_value.gray.g;
 
@@ -408,13 +462,16 @@ int Color::getRed() const
 int Color::getGreen() const
 {
   switch (getType()) {
-    case Color::MaskType:  return 0;
+    case Color::MaskType: return 0;
 
-    case Color::RgbType:   return m_value.rgb.g;
+    case Color::RgbType:  return m_value.rgb.g;
 
-    case Color::HsvType:   return Rgb(Hsv(m_value.hsv.h, m_value.hsv.s, m_value.hsv.v)).green();
+    case Color::HsvType:  return Rgb(Hsv(m_value.hsv.h, m_value.hsv.s, m_value.hsv.v)).green();
 
-    case Color::HslType:   return Rgb(Hsl(m_value.hsl.h, m_value.hsl.s, m_value.hsl.l)).green();
+    case Color::HslType:  return Rgb(Hsl(m_value.hsl.h, m_value.hsl.s, m_value.hsl.l)).green();
+
+    case Color::OklchType:
+      return Rgb(Oklch(m_value.oklch.l, m_value.oklch.c, m_value.oklch.h)).green();
 
     case Color::GrayType:  return m_value.gray.g;
 
@@ -434,13 +491,16 @@ int Color::getGreen() const
 int Color::getBlue() const
 {
   switch (getType()) {
-    case Color::MaskType:  return 0;
+    case Color::MaskType: return 0;
 
-    case Color::RgbType:   return m_value.rgb.b;
+    case Color::RgbType:  return m_value.rgb.b;
 
-    case Color::HsvType:   return Rgb(Hsv(m_value.hsv.h, m_value.hsv.s, m_value.hsv.v)).blue();
+    case Color::HsvType:  return Rgb(Hsv(m_value.hsv.h, m_value.hsv.s, m_value.hsv.v)).blue();
 
-    case Color::HslType:   return Rgb(Hsl(m_value.hsl.h, m_value.hsl.s, m_value.hsl.l)).blue();
+    case Color::HslType:  return Rgb(Hsl(m_value.hsl.h, m_value.hsl.s, m_value.hsl.l)).blue();
+
+    case Color::OklchType:
+      return Rgb(Oklch(m_value.oklch.l, m_value.oklch.c, m_value.oklch.h)).blue();
 
     case Color::GrayType:  return m_value.gray.g;
 
@@ -467,6 +527,8 @@ double Color::getHsvHue() const
     case Color::HsvType:   return m_value.hsv.h;
 
     case Color::HslType:   return m_value.hsl.h;
+
+    case Color::OklchType: return Hsv(Rgb(getRed(), getGreen(), getBlue())).hue();
 
     case Color::GrayType:  return 0.0;
 
@@ -496,6 +558,8 @@ double Color::getHsvSaturation() const
 
     case Color::HslType:   return Hsv(Rgb(getRed(), getGreen(), getBlue())).saturation();
 
+    case Color::OklchType: return Hsv(Rgb(getRed(), getGreen(), getBlue())).saturation();
+
     case Color::GrayType:  return 0;
 
     case Color::IndexType: {
@@ -523,6 +587,8 @@ double Color::getHsvValue() const
     case Color::HsvType:   return m_value.hsv.v;
 
     case Color::HslType:   return Hsv(Rgb(getRed(), getGreen(), getBlue())).value();
+
+    case Color::OklchType: return Hsv(Rgb(getRed(), getGreen(), getBlue())).value();
 
     case Color::GrayType:  return m_value.gray.g / 255.0;
 
@@ -552,6 +618,8 @@ double Color::getHslHue() const
 
     case Color::HslType:   return m_value.hsl.h;
 
+    case Color::OklchType: return Hsl(Rgb(getRed(), getGreen(), getBlue())).hue();
+
     case Color::GrayType:  return 0.0;
 
     case Color::IndexType: {
@@ -579,6 +647,8 @@ double Color::getHslSaturation() const
     case Color::HsvType:   return Hsl(Rgb(getRed(), getGreen(), getBlue())).saturation();
 
     case Color::HslType:   return m_value.hsl.s;
+
+    case Color::OklchType: return Hsl(Rgb(getRed(), getGreen(), getBlue())).saturation();
 
     case Color::GrayType:  return 0;
 
@@ -608,6 +678,8 @@ double Color::getHslLightness() const
 
     case Color::HslType:   return m_value.hsl.l;
 
+    case Color::OklchType: return Hsl(Rgb(getRed(), getGreen(), getBlue())).lightness();
+
     case Color::GrayType:  return m_value.gray.g / 255.0;
 
     case Color::IndexType: {
@@ -625,6 +697,27 @@ double Color::getHslLightness() const
   return -1.0;
 }
 
+double Color::getOklchLightness() const
+{
+  if (getType() == Color::OklchType)
+    return m_value.oklch.l;
+  return Oklch(Rgb(getRed(), getGreen(), getBlue())).lightness();
+}
+
+double Color::getOklchChroma() const
+{
+  if (getType() == Color::OklchType)
+    return m_value.oklch.c;
+  return Oklch(Rgb(getRed(), getGreen(), getBlue())).chroma();
+}
+
+double Color::getOklchHue() const
+{
+  if (getType() == Color::OklchType)
+    return m_value.oklch.h;
+  return Oklch(Rgb(getRed(), getGreen(), getBlue())).hue();
+}
+
 int Color::getGray() const
 {
   switch (getType()) {
@@ -633,9 +726,12 @@ int Color::getGray() const
     case Color::RgbType:
       return int(255.0 * Hsl(Rgb(m_value.rgb.r, m_value.rgb.g, m_value.rgb.b)).lightness());
 
-    case Color::HsvType:   return int(255.0 * Hsl(Rgb(getRed(), getGreen(), getBlue())).lightness());
+    case Color::HsvType: return int(255.0 * Hsl(Rgb(getRed(), getGreen(), getBlue())).lightness());
 
-    case Color::HslType:   return int(255.0 * m_value.hsl.l);
+    case Color::HslType: return int(255.0 * m_value.hsl.l);
+
+    case Color::OklchType:
+      return int(255.0 * Hsl(Rgb(getRed(), getGreen(), getBlue())).lightness());
 
     case Color::GrayType:  return m_value.gray.g;
 
@@ -657,12 +753,13 @@ int Color::getGray() const
 int Color::getIndex() const
 {
   switch (getType()) {
-    case Color::MaskType: return 0;
+    case Color::MaskType:  return 0;
 
     case Color::RgbType:
     case Color::HsvType:
     case Color::HslType:
-    case Color::GrayType: {
+    case Color::OklchType:
+    case Color::GrayType:  {
       int i =
         get_current_palette()->findExactMatch(getRed(), getGreen(), getBlue(), getAlpha(), -1);
       if (i >= 0)
@@ -703,6 +800,8 @@ int Color::getAlpha() const
 
     case Color::HslType:   return m_value.hsl.a;
 
+    case Color::OklchType: return m_value.oklch.a;
+
     case Color::GrayType:  return m_value.gray.a;
 
     case Color::IndexType: {
@@ -732,6 +831,8 @@ void Color::setAlpha(int alpha)
     case Color::HsvType:   m_value.hsv.a = alpha; break;
 
     case Color::HslType:   m_value.hsl.a = alpha; break;
+
+    case Color::OklchType: m_value.oklch.a = alpha; break;
 
     case Color::GrayType:  m_value.gray.a = alpha; break;
 

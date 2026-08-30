@@ -42,7 +42,7 @@ namespace app {
 using namespace ui;
 using namespace doc;
 
-enum { INDEX_MODE, RGB_MODE, HSV_MODE, HSL_MODE, GRAY_MODE, MASK_MODE, COLOR_MODES };
+enum { INDEX_MODE, RGB_MODE, HSV_MODE, HSL_MODE, OKLCH_MODE, GRAY_MODE, MASK_MODE, COLOR_MODES };
 
 static std::unique_ptr<doc::Palette> g_simplePal(nullptr);
 
@@ -190,6 +190,7 @@ ColorPopup::ColorPopup(const ColorButtonOptions& options)
   m_colorType.addItem("RGB")->setFocusStop(false);
   m_colorType.addItem("HSV")->setFocusStop(false);
   m_colorType.addItem("HSL")->setFocusStop(false);
+  m_colorType.addItem("OKLCH")->setFocusStop(false);
   m_colorType.addItem("Gray")->setFocusStop(false);
   m_colorType.addItem("Mask")->setFocusStop(false);
 
@@ -452,6 +453,12 @@ void ColorPopup::onColorTypeClick()
                                      newColor.getHslLightness(),
                                      newColor.getAlpha());
       break;
+    case OKLCH_MODE:
+      newColor = app::Color::fromOklch(newColor.getOklchLightness(),
+                                       newColor.getOklchChroma(),
+                                       newColor.getOklchHue(),
+                                       newColor.getAlpha());
+      break;
     case GRAY_MODE: newColor = app::Color::fromGray(newColor.getGray(), newColor.getAlpha()); break;
     case MASK_MODE: newColor = app::Color::fromMask(); break;
   }
@@ -519,11 +526,12 @@ void ColorPopup::selectColorType(app::Color::Type type)
         else
           m_colorType.setSelectedItem(RGB_MODE);
         break;
-      case app::Color::RgbType:  m_colorType.setSelectedItem(RGB_MODE); break;
-      case app::Color::HsvType:  m_colorType.setSelectedItem(HSV_MODE); break;
-      case app::Color::HslType:  m_colorType.setSelectedItem(HSL_MODE); break;
-      case app::Color::GrayType: m_colorType.setSelectedItem(GRAY_MODE); break;
-      case app::Color::MaskType: m_colorType.setSelectedItem(MASK_MODE); break;
+      case app::Color::RgbType:   m_colorType.setSelectedItem(RGB_MODE); break;
+      case app::Color::HsvType:   m_colorType.setSelectedItem(HSV_MODE); break;
+      case app::Color::HslType:   m_colorType.setSelectedItem(HSL_MODE); break;
+      case app::Color::OklchType: m_colorType.setSelectedItem(OKLCH_MODE); break;
+      case app::Color::GrayType:  m_colorType.setSelectedItem(GRAY_MODE); break;
+      case app::Color::MaskType:  m_colorType.setSelectedItem(MASK_MODE); break;
     }
   }
 
@@ -534,6 +542,8 @@ void ColorPopup::selectColorType(app::Color::Type type)
     types.push_back(app::Color::HsvType);
   if (m_colorType.getItem(HSL_MODE)->isSelected())
     types.push_back(app::Color::HslType);
+  if (m_colorType.getItem(OKLCH_MODE)->isSelected())
+    types.push_back(app::Color::OklchType);
   if (m_colorType.getItem(GRAY_MODE)->isSelected())
     types.push_back(app::Color::GrayType);
   m_sliders.setColorTypes(types);

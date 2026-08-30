@@ -40,7 +40,7 @@ class TooltipManager;
 namespace app {
 class ColorButton;
 class ColorSpectrum;
-class ColorTintShadeTone;
+class ColorOklchSelector;
 class ColorWheel;
 class CommandExecutionEvent;
 class PaletteIndexChangeEvent;
@@ -61,7 +61,7 @@ public:
     SPECTRUM,
     RGB_WHEEL,
     RYB_WHEEL,
-    TINT_SHADE_TONE,
+    OKLCH,
     NORMAL_MAP_WHEEL,
   };
 
@@ -242,7 +242,7 @@ private:
   ui::VBox m_colorHelpers;
   ui::HBox m_tilesHelpers;
   ColorSelector m_selector;
-  ColorTintShadeTone* m_tintShadeTone;
+  ColorOklchSelector* m_oklchSelector;
   ColorSpectrum* m_spectrum;
   ColorWheel* m_wheel;
   ColorButton m_fgColor;

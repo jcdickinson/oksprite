@@ -41,6 +41,9 @@ public:
     HslHue,
     HslSaturation,
     HslLightness,
+    OklchLightness,
+    OklchChroma,
+    OklchHue,
     Gray,
     Alpha,
     Channels
@@ -71,7 +74,9 @@ private:
                  const int absMin,
                  const int absMax,
                  const int relMin,
-                 const int relMax);
+                 const int relMax,
+                 const int scale = 1,
+                 const int decimals = 0);
   void setAbsSliderValue(const Channel i, int value);
   void setRelSliderValue(const Channel i, int value);
 
@@ -93,6 +98,8 @@ private:
     ui::Slider* absSlider = nullptr;
     ui::Slider* relSlider = nullptr;
     ui::Entry* entry = nullptr;
+    int scale = 1;
+    int decimals = 0;
   };
 
   std::vector<Item> m_items;

@@ -52,8 +52,8 @@ void SetColorSelectorCommand::onLoadParams(const Params& params)
   if (type == "spectrum") {
     m_type = ColorBar::ColorSelector::SPECTRUM;
   }
-  else if (type == "tint-shade-tone") {
-    m_type = ColorBar::ColorSelector::TINT_SHADE_TONE;
+  else if (type == "oklch" || type == "tint-shade-tone") {
+    m_type = ColorBar::ColorSelector::OKLCH;
   }
   else if (type == "wheel" || type == "rgb-wheel") {
     m_type = ColorBar::ColorSelector::RGB_WHEEL;
@@ -83,9 +83,7 @@ std::string SetColorSelectorCommand::onGetFriendlyName() const
     case ColorBar::ColorSelector::SPECTRUM:
       type = Strings::commands_SetColorSelector_Spectrum();
       break;
-    case ColorBar::ColorSelector::TINT_SHADE_TONE:
-      type = Strings::commands_SetColorSelector_TintShadeTone();
-      break;
+    case ColorBar::ColorSelector::OKLCH: type = Strings::commands_SetColorSelector_Oklch(); break;
     case ColorBar::ColorSelector::RGB_WHEEL:
       type = Strings::commands_SetColorSelector_RGBWheel();
       break;

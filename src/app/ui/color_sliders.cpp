@@ -32,6 +32,7 @@
 #include "ui/theme.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace app {
@@ -104,6 +105,21 @@ public:
                                                                 double(x) / double(w)));
           break;
 
+        case ColorSliders::Channel::OklchLightness:
+          color = color_utils::color_for_ui(app::Color::fromOklch(double(x) / double(w),
+                                                                  m_color.getOklchChroma(),
+                                                                  m_color.getOklchHue()));
+          break;
+        case ColorSliders::Channel::OklchChroma:
+          color = color_utils::color_for_ui(
+            app::Color::fromOklch(m_color.getOklchLightness(), 0.5 * x / w, m_color.getOklchHue()));
+          break;
+        case ColorSliders::Channel::OklchHue:
+          color = color_utils::color_for_ui(app::Color::fromOklch(m_color.getOklchLightness(),
+                                                                  m_color.getOklchChroma(),
+                                                                  360.0 * x / w));
+          break;
+
         case ColorSliders::Channel::Gray:
           color = color_utils::color_for_ui(app::Color::fromGray(255 * x / w));
           break;
@@ -123,37 +139,40 @@ private:
 
 class ColorEntry : public ExprEntry {
 public:
-  ColorEntry(Slider* absSlider, Slider* relSlider)
+  ColorEntry(Slider* absSlider, Slider* relSlider, const int scale, const int decimals)
     : ExprEntry()
     , m_absSlider(absSlider)
     , m_relSlider(relSlider)
+    , m_scale(scale)
+    , m_decimals(decimals)
     , m_recent_focus(false)
   {
+    setDecimals(decimals);
     setText("0");
   }
 
 private:
-  int minValue() const
+  double minValue() const
   {
     auto slider = (m_absSlider->isVisible() ? m_absSlider : m_relSlider);
 
     if (slider->isVisible()) {
       int min;
       slider->getSliderThemeInfo(&min, nullptr, nullptr);
-      return min;
+      return double(min) / m_scale;
     }
     else
       return 0;
   }
 
-  int maxValue() const
+  double maxValue() const
   {
     auto slider = (m_absSlider->isVisible() ? m_absSlider : m_relSlider);
 
     if (slider->isVisible()) {
       int max;
       slider->getSliderThemeInfo(nullptr, &max, nullptr);
-      return max;
+      return double(max) / m_scale;
     }
     else
       return 0;
@@ -178,13 +197,18 @@ private:
 
             case kKeyDown:
             case kKeyUp:       {
-              int value = textInt();
+              double value = textDouble();
+              const double step = 1.0 / m_scale;
               if (scancode == kKeyDown)
-                --value;
+                value -= step;
               else
-                ++value;
+                value += step;
 
-              setTextf("%d", std::clamp(value, minValue(), maxValue()));
+              value = std::clamp(value, minValue(), maxValue());
+              if (m_decimals == 0)
+                setTextf("%d", int(value));
+              else
+                setTextf("%.*f", m_decimals, value);
               selectAllText();
 
               onChange();
@@ -217,6 +241,8 @@ private:
 
   Slider* m_absSlider;
   Slider* m_relSlider;
+  int m_scale;
+  int m_decimals;
 
   // TODO remove this calling setFocus() in
   //      Widget::onProcessMessage() instead of
@@ -242,7 +268,7 @@ ColorSliders::ColorSliders()
 
   // Same order as in Channel enum
   static_assert(Channel::Red == (Channel)0, "");
-  static_assert(Channel::Alpha == (Channel)10, "");
+  static_assert(Channel::Alpha == (Channel)13, "");
   addSlider(Channel::Red, "R", 0, 255, -100, 100);
   addSlider(Channel::Green, "G", 0, 255, -100, 100);
   addSlider(Channel::Blue, "B", 0, 255, -100, 100);
@@ -252,6 +278,9 @@ ColorSliders::ColorSliders()
   addSlider(Channel::HslHue, "H", 0, 360, -180, 180);
   addSlider(Channel::HslSaturation, "S", 0, 100, -100, 100);
   addSlider(Channel::HslLightness, "L", 0, 100, -100, 100);
+  addSlider(Channel::OklchLightness, "L", 0, 1000, -1000, 1000, 10, 1);
+  addSlider(Channel::OklchChroma, "C", 0, 500, -500, 500, 1000, 3);
+  addSlider(Channel::OklchHue, "H", 0, 360, -180, 180);
   addSlider(Channel::Gray, "V", 0, 255, -100, 100);
   addSlider(Channel::Alpha, "A", 0, 255, -100, 100);
 
@@ -299,6 +328,13 @@ void ColorSliders::setColorTypes(const std::vector<app::Color::Type>& types)
         m_items[Channel::HslHue].show = true;
         m_items[Channel::HslSaturation].show = true;
         m_items[Channel::HslLightness].show = true;
+        m_items[Channel::Alpha].show = true;
+        visible = true;
+        break;
+      case app::Color::OklchType:
+        m_items[Channel::OklchLightness].show = true;
+        m_items[Channel::OklchChroma].show = true;
+        m_items[Channel::OklchHue].show = true;
         m_items[Channel::Alpha].show = true;
         visible = true;
         break;
@@ -358,7 +394,9 @@ void ColorSliders::addSlider(const Channel channel,
                              const int absMin,
                              const int absMax,
                              const int relMin,
-                             const int relMax)
+                             const int relMax,
+                             const int scale,
+                             const int decimals)
 {
   auto theme = skin::SkinTheme::get(this);
 
@@ -369,7 +407,9 @@ void ColorSliders::addSlider(const Channel channel,
   item.absSlider = (channel != Channel::Alpha ? new Slider(absMin, absMax, 0) :
                                                 new AlphaSlider(0, AlphaSlider::Type::ALPHA));
   item.relSlider = new Slider(relMin, relMax, 0);
-  item.entry = new ColorEntry(item.absSlider, item.relSlider);
+  item.entry = new ColorEntry(item.absSlider, item.relSlider, scale, decimals);
+  item.scale = scale;
+  item.decimals = decimals;
 
   item.relSlider->setSizeHint(gfx::Size(128, 0));
   item.absSlider->setSizeHint(gfx::Size(128, 0));
@@ -458,7 +498,7 @@ void ColorSliders::onEntryChange(const Channel i)
   base::ScopedValue<int> lock(m_lockEntry, i);
 
   // Update the slider related to the changed entry widget.
-  int value = m_items[i].entry->textInt();
+  int value = int(std::round(m_items[i].entry->textDouble() * m_items[i].scale));
 
   Slider* slider = (m_mode == Mode::Absolute ? m_items[i].absSlider : m_items[i].relSlider);
   slider->updateValue(value);
@@ -487,7 +527,10 @@ void ColorSliders::updateEntryText(const Channel i)
   int value;
   slider->getSliderThemeInfo(nullptr, nullptr, &value);
 
-  m_items[i].entry->setTextf("%d", value);
+  if (m_items[i].decimals == 0)
+    m_items[i].entry->setTextf("%d", value);
+  else
+    m_items[i].entry->setTextf("%.*f", m_items[i].decimals, double(value) / m_items[i].scale);
   if (m_items[i].entry->hasFocus())
     m_items[i].entry->selectAllText();
 }
@@ -519,6 +562,9 @@ void ColorSliders::onSetColor(const app::Color& color)
   setAbsSliderValue(Channel::HslHue, int(color.getHslHue() + 0.5));
   setAbsSliderValue(Channel::HslSaturation, int(color.getHslSaturation() * 100.0 + 0.5));
   setAbsSliderValue(Channel::HslLightness, int(color.getHslLightness() * 100.0 + 0.5));
+  setAbsSliderValue(Channel::OklchLightness, int(color.getOklchLightness() * 1000.0 + 0.5));
+  setAbsSliderValue(Channel::OklchChroma, int(color.getOklchChroma() * 1000.0 + 0.5));
+  setAbsSliderValue(Channel::OklchHue, int(color.getOklchHue() + 0.5));
   setAbsSliderValue(Channel::Gray, color.getGray());
   setAbsSliderValue(Channel::Alpha, color.getAlpha());
 }
@@ -548,6 +594,13 @@ app::Color ColorSliders::getColorFromSliders(const Channel channel) const
                                  getAbsSliderValue(Channel::HslSaturation) / 100.0,
                                  getAbsSliderValue(Channel::HslLightness) / 100.0,
                                  getAbsSliderValue(Channel::Alpha));
+    case Channel::OklchLightness:
+    case Channel::OklchChroma:
+    case Channel::OklchHue:
+      return app::Color::fromOklch(getAbsSliderValue(Channel::OklchLightness) / 1000.0,
+                                   getAbsSliderValue(Channel::OklchChroma) / 1000.0,
+                                   getAbsSliderValue(Channel::OklchHue),
+                                   getAbsSliderValue(Channel::Alpha));
     case Channel::Gray:
       return app::Color::fromGray(getAbsSliderValue(Channel::Gray),
                                   getAbsSliderValue(Channel::Alpha));

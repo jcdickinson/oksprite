@@ -59,6 +59,37 @@ half3 hsv_to_rgb(half3 c) {
 }
 )";
 
+inline constexpr char kOKLCH_to_RGB_sksl[] = R"(
+float3 oklch_to_linear_srgb(float3 c) {
+ float angle = c.z * 6.28318530718;
+ float a = c.y * cos(angle);
+ float b = c.y * sin(angle);
+ float l_ = c.x + 0.3963377774 * a + 0.2158037573 * b;
+ float m_ = c.x - 0.1055613458 * a - 0.0638541728 * b;
+ float s_ = c.x - 0.0894841775 * a - 1.2914855480 * b;
+ float l = l_ * l_ * l_;
+ float m = m_ * m_ * m_;
+ float s = s_ * s_ * s_;
+ return float3(
+   +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+   -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+   -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+
+float linear_to_srgb(float value) {
+ value = clamp(value, 0.0, 1.0);
+ return value <= 0.0031308 ? 12.92 * value :
+                            1.055 * pow(value, 1.0 / 2.4) - 0.055;
+}
+
+half3 oklch_to_rgb(float3 c) {
+ float3 rgb = oklch_to_linear_srgb(c);
+ return half3(linear_to_srgb(rgb.r),
+              linear_to_srgb(rgb.g),
+              linear_to_srgb(rgb.b));
+}
+)";
+
 inline SkV4 gfxColor_to_SkV4(gfx::Color color)
 {
   return SkV4{ float(gfx::getr(color) / 255.0),
@@ -88,6 +119,14 @@ inline SkV4 appColorHsl_to_SkV4(const app::Color& color)
   return SkV4{ float(color.getHslHue() / 360.0),
                float(color.getHslSaturation()),
                float(color.getHslLightness()),
+               float(color.getAlpha() / 255.0) };
+}
+
+inline SkV4 appColorOklch_to_SkV4(const app::Color& color)
+{
+  return SkV4{ float(color.getOklchLightness()),
+               float(color.getOklchChroma()),
+               float(color.getOklchHue() / 360.0),
                float(color.getAlpha() / 255.0) };
 }
 

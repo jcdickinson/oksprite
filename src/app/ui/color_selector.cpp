@@ -372,22 +372,15 @@ bool ColorSelector::onProcessMessage(ui::Message* msg)
           scale = 15.0;
         }
 
-        double newHue = m_color.getHsvHue() +
-                        scale * (+static_cast<MouseMessage*>(msg)->wheelDelta().x -
-                                 static_cast<MouseMessage*>(msg)->wheelDelta().y);
+        double newHue = getHue() + scale * (+static_cast<MouseMessage*>(msg)->wheelDelta().x -
+                                            static_cast<MouseMessage*>(msg)->wheelDelta().y);
 
         while (newHue < 0.0)
           newHue += 360.0;
         newHue = std::fmod(newHue, 360.0);
 
-        if (newHue != m_color.getHsvHue()) {
-          app::Color newColor = app::Color::fromHsv(newHue,
-                                                    m_color.getHsvSaturation(),
-                                                    m_color.getHsvValue(),
-                                                    getCurrentAlphaForNewColor());
-
-          ColorChange(newColor, kButtonNone);
-        }
+        if (newHue != getHue())
+          ColorChange(getColorWithHue(newHue), kButtonNone);
       }
       break;
 
@@ -589,6 +582,14 @@ int ColorSelector::getCurrentAlphaForNewColor() const
     return m_color.getAlpha();
   else
     return 255;
+}
+
+app::Color ColorSelector::getColorWithHue(const double hue) const
+{
+  return app::Color::fromHsv(hue,
+                             m_color.getHsvSaturation(),
+                             m_color.getHsvValue(),
+                             getCurrentAlphaForNewColor());
 }
 
 gfx::Rect ColorSelector::bottomBarBounds() const

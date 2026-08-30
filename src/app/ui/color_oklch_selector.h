@@ -1,23 +1,21 @@
 // Aseprite
-// Copyright (C) 2022  Igara Studio S.A.
-// Copyright (C) 2016-2018  David Capello
+// Copyright (C) 2026 Igara Studio S.A.
+// Copyright (C) 2016-2018 David Capello
 //
 // This program is distributed under the terms of
 // the End-User License Agreement for Aseprite.
 
-#ifndef APP_UI_COLOR_TINT_SHADE_TONE_H_INCLUDED
-#define APP_UI_COLOR_TINT_SHADE_TONE_H_INCLUDED
+#ifndef APP_UI_COLOR_OKLCH_SELECTOR_H_INCLUDED
+#define APP_UI_COLOR_OKLCH_SELECTOR_H_INCLUDED
 #pragma once
 
 #include "app/ui/color_selector.h"
-#include "obs/connection.h"
 
 namespace app {
-class Color;
 
-class ColorTintShadeTone : public ColorSelector {
+class ColorOklchSelector : public ColorSelector {
 public:
-  ColorTintShadeTone();
+  ColorOklchSelector() = default;
 
 protected:
 #if SK_ENABLE_SKSL
@@ -27,8 +25,6 @@ protected:
 #endif
   app::Color getMainAreaColor(const int u, const int umax, const int v, const int vmax) override;
   app::Color getBottomBarColor(const int u, const int umax) override;
-
-  void onPaint(ui::PaintEvent& ev) override;
   void onPaintMainArea(ui::Graphics* g, const gfx::Rect& rc) override;
   void onPaintBottomBar(ui::Graphics* g, const gfx::Rect& rc) override;
   void onPaintSurfaceInBgThread(os::Surface* s,
@@ -37,14 +33,14 @@ protected:
                                 const gfx::Rect& alpha,
                                 bool& stop) override;
   int onNeedsSurfaceRepaint(const app::Color& newColor) override;
+  double getHue() const override { return m_color.getOklchHue(); }
+  app::Color getColorWithHue(double hue) const override;
 
 private:
 #if SK_ENABLE_SKSL
   std::string m_mainShader;
   std::string m_bottomShader;
 #endif
-  bool m_hueWithSatValue = false;
-  obs::scoped_connection m_conn;
 };
 
 } // namespace app

@@ -1290,6 +1290,7 @@ int PaletteView::findExactIndex(const app::Color& color) const
     case Color::RgbType:
     case Color::HsvType:
     case Color::HslType:
+    case Color::OklchType:
     case Color::GrayType:
       return currentPalette()->findExactMatch(color.getRed(),
                                               color.getGreen(),

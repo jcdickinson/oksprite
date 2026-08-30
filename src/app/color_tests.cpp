@@ -40,12 +40,22 @@ TEST(Color, fromHsl)
   EXPECT_EQ(1.00, Color::fromHsl(60, 0.05, 1.0).getHslLightness());
 }
 
+TEST(Color, fromOklch)
+{
+  const Color color = Color::fromOklch(0.7, 0.15, 45.0, 128);
+  EXPECT_EQ(0.7, color.getOklchLightness());
+  EXPECT_EQ(0.15, color.getOklchChroma());
+  EXPECT_EQ(45.0, color.getOklchHue());
+  EXPECT_EQ(128, color.getAlpha());
+}
+
 TEST(Color, fromString)
 {
   EXPECT_EQ(Color::fromRgb(0, 0, 0), Color::fromString("rgb{0,0.0,0}"));
   EXPECT_EQ(Color::fromRgb(32, 16, 255), Color::fromString("rgb{32,16,255}"));
   EXPECT_EQ(Color::fromHsv(32, 0.64, 0.99), Color::fromString("hsv{32,64,99}"));
   EXPECT_EQ(Color::fromHsl(32, 0.64, 0.99), Color::fromString("hsl{32,64,99}"));
+  EXPECT_EQ(Color::fromOklch(0.64, 0.2, 32.0), Color::fromString("oklch{0.64,0.2,32}"));
 }
 
 TEST(Color, toString)
@@ -54,4 +64,5 @@ TEST(Color, toString)
   EXPECT_EQ("rgb{32,16,255,255}", Color::fromRgb(32, 16, 255).toString());
   EXPECT_EQ("hsv{32.00,64.00,99.00,255}", Color::fromHsv(32, 64 / 100.0, 99 / 100.0).toString());
   EXPECT_EQ("hsl{32.00,64.00,99.00,255}", Color::fromHsl(32, 64 / 100.0, 99 / 100.0).toString());
+  EXPECT_EQ("oklch{0.64000,0.20000,32.00000,255}", Color::fromOklch(0.64, 0.2, 32.0).toString());
 }

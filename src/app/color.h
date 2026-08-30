@@ -32,6 +32,7 @@ public:
     GrayType,
     IndexType,
     TileType,
+    OklchType,
   };
 
   enum HumanReadableString { ShortHumanReadableString, LongHumanReadableString };
@@ -43,6 +44,7 @@ public:
   static Color fromRgb(int r, int g, int b, int a = 255);
   static Color fromHsv(double h, double s, double v, int a = 255); // h=[0,360], s=[0,1], v=[0,1]
   static Color fromHsl(double h, double s, double l, int a = 255); // h=[0,360], s=[0,1], v=[0,1]
+  static Color fromOklch(double l, double c, double h, int a = 255);
   static Color fromGray(int g, int a = 255);
   static Color fromIndex(int index);
   static Color fromTile(doc::tile_t tile);
@@ -72,6 +74,9 @@ public:
   double getHslHue() const;
   double getHslSaturation() const;
   double getHslLightness() const;
+  double getOklchLightness() const;
+  double getOklchChroma() const;
+  double getOklchHue() const;
   int getGray() const;
   int getIndex() const;
   doc::tile_t getTile() const;
@@ -99,6 +104,10 @@ private:
       double h, s, l;
       int a;
     } hsl;
+    struct {
+      double l, c, h;
+      int a;
+    } oklch;
     struct {
       int g, a;
     } gray;

@@ -610,7 +610,7 @@ target_sources(app-lib PRIVATE
   ui/color_shades.cpp
   ui/color_sliders.cpp
   ui/color_spectrum.cpp
-  ui/color_tint_shade_tone.cpp
+  ui/color_oklch_selector.cpp
   ui/color_wheel.cpp
   ui/configure_timeline_popup.cpp
   ui/context_bar.cpp
@@ -792,7 +792,7 @@ target_link_libraries(app-lib
   libjpeg-turbo
   json11
   archive_static
-  fmt
+  ${FMT_LIBRARIES}
   tinyexpr
   qoi)
 
