@@ -2,10 +2,11 @@
 <!-- Copyright (C) 2018-present  Igara Studio S.A. -->
 <!-- Copyright (C) 2018  David Capello -->
 <gui i18nwarnings="false">
-<window id="about" text="About Aseprite">
+<window id="about" text="About Oksprite">
   <vbox>
     <label text="" id="title" />
     <label text="Animated sprite editor &amp;&amp; pixel art tool" />
+    <label text="A lazy ripoff of Aseprite." />
     <link text="Authors &amp;&amp; Credits" url="" id="credits" />
     <link text="Translators" url="" id="i18n_credits" />
     <link text="Open Source Projects" url="" id="licenses" />

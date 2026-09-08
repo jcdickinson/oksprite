@@ -1,5 +1,5 @@
 {
-  description = "Aseprite built from the current checkout";
+  description = "Oksprite built from the current checkout";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -19,8 +19,9 @@
           inherit system;
           config.allowUnfree = true;
         };
-      asepriteFor = system:
-        (pkgsFor system).aseprite.overrideAttrs {
+      okspriteFor = system:
+        (pkgsFor system).aseprite.overrideAttrs (previous: {
+          pname = "oksprite";
           version = "local";
           src = self;
           patches = [ ];
@@ -28,15 +29,19 @@
             substituteInPlace src/ver/CMakeLists.txt \
               --replace-fail '"1.x-dev"' '"local"'
           '';
-        };
+          meta = previous.meta // {
+            description = "A lazy cosmetic fork of Aseprite";
+            mainProgram = "oksprite";
+          };
+        });
     in
     {
       packages = forAllSystems (
         system:
         rec {
-          aseprite = asepriteFor system;
+          oksprite = okspriteFor system;
 
-          default = aseprite;
+          default = oksprite;
         }
       );
 
@@ -44,16 +49,16 @@
         system:
         let
           pkgs = pkgsFor system;
-          aseprite = pkgs.aseprite;
+          oksprite = okspriteFor system;
           cmakeFlags = pkgs.lib.escapeShellArgs (
-            aseprite.cmakeFlags
+            oksprite.cmakeFlags
             ++ [
               "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
               "-DENABLE_CCACHE=ON"
             ]
           );
-          buildAseprite = pkgs.writeShellApplication {
-            name = "build-aseprite";
+          buildOksprite = pkgs.writeShellApplication {
+            name = "build-oksprite";
             runtimeInputs = [
               pkgs.cmake
               pkgs.ninja
@@ -64,21 +69,21 @@
               cmake -S . -B "$build_dir" -G Ninja ${cmakeFlags}
               cmake --build "$build_dir" --target aseprite -- "$@"
 
-              echo "Built $build_dir/bin/aseprite"
+              echo "Built $build_dir/bin/oksprite"
             '';
           };
         in
         {
           default = pkgs.mkShell.override { stdenv = pkgs.clangStdenv; } {
-            inputsFrom = [ aseprite ];
+            inputsFrom = [ oksprite ];
             packages = [
-              buildAseprite
+              buildOksprite
               pkgs.ccache
               pkgs.git
             ];
 
             shellHook = ''
-              echo "Run build-aseprite to build Aseprite incrementally in ./build."
+              echo "Run build-oksprite to build Oksprite incrementally in ./build."
             '';
           };
         }

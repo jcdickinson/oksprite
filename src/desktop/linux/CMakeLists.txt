@@ -2,7 +2,9 @@
 # Copyright (C) 2016 Gabriel Rauter
 
 # Desktop shortcut
-install(FILES aseprite.desktop DESTINATION share/applications)
+install(FILES aseprite.desktop
+        DESTINATION share/applications
+        RENAME oksprite.desktop)
 
 # GNOME Thumbnailer
 install(FILES mime/aseprite.xml DESTINATION share/mime/packages)

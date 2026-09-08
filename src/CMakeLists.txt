@@ -204,6 +204,7 @@ if(ENABLE_ASEPRITE_EXE)
     endif()
   endif()
   set_target_properties(aseprite PROPERTIES LINK_FLAGS "${LAF_BACKEND_LINK_FLAGS}")
+  set_target_properties(aseprite PROPERTIES OUTPUT_NAME oksprite)
   if(APPLE)
     set_target_properties(aseprite PROPERTIES
       MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_LIST_DIR}/main/osx/Info.plist")
